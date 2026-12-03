@@ -1,0 +1,17 @@
+.git/
+.github/
+.venv/
+venv/
+env/
+frontend/
+supabase/
+backend/tests/
+backend/.pytest_cache/
+backend/.ruff_cache/
+**/__pycache__/
+*.py[cod]
+*.db
+*.sqlite*
+.env*
+.server_keystore.properties
+.demo_device_keystore.json

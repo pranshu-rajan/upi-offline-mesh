@@ -6,7 +6,8 @@ from pathlib import Path
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+_APP_PARENT = Path(__file__).resolve().parents[1]
+ROOT_DIR = _APP_PARENT.parent if _APP_PARENT.name == "backend" else _APP_PARENT
 
 
 class Settings(BaseSettings):
