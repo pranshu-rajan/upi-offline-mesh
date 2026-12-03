@@ -2,7 +2,6 @@
 
 [![CI Pipeline](https://github.com/pranshu-rajan/upi-offline-mesh/actions/workflows/ci.yml/badge.svg)](https://github.com/pranshu-rajan/upi-offline-mesh/actions)
 [![Vercel Live Demo](https://img.shields.io/badge/Vercel-Live%20Dashboard-000000?logo=vercel&logoColor=white)](https://upi-offline-rho.vercel.app)
-[![Render Backend API](https://img.shields.io/badge/Render-Live%20Backend-46E3B7?logo=render&logoColor=white)](https://upi-offline-mesh-rrm4.onrender.com/api/server-key)
 [![Supabase Database](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Realtime-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB.svg)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)
@@ -18,7 +17,6 @@
 
 ### 🌐 Live Production Deployments
 * **Interactive Web Dashboard (Vercel)**: [https://upi-offline-rho.vercel.app](https://upi-offline-rho.vercel.app)
-* **Settlement Engine REST Core (Render)**: [https://upi-offline-mesh-rrm4.onrender.com](https://upi-offline-mesh-rrm4.onrender.com/api/server-key)
 * **Realtime Database**: [Supabase PostgreSQL & Realtime WebSockets](./supabase/README.md) (with automated zero-config SQLite fallback for local development)
 
 ---
@@ -338,7 +336,7 @@ pytest -v
 1. Push this repository to your GitHub account.
 2. Import the project in [Vercel](https://vercel.com) and set the **Root Directory** to `frontend`.
 3. Configure the following Environment Variables in Vercel:
-   * `NEXT_PUBLIC_API_URL`: `https://upi-offline-mesh-rrm4.onrender.com/api` (or your Render URL)
+   * `NEXT_PUBLIC_API_URL`: `https://<your-backend-service>.onrender.com/api` (your deployed backend API URL)
    * `NEXT_PUBLIC_SUPABASE_URL`: `https://<your-project-ref>.supabase.co`
    * `NEXT_PUBLIC_SUPABASE_ANON_KEY`: `<your-supabase-anon-key>`
    * `GROQ_API_KEY`: *(Optional)* For the live AI Technical Assistant

@@ -34,7 +34,7 @@ This guide details how to configure **Supabase** (PostgreSQL + Realtime WebSocke
    - **Database**: `postgres`
    - **Username**: `postgres`
    - **Password**: `<your-database-password>`
-3. Go to your **Render Dashboard** &rarr; select your backend web service `upi-offline-mesh-rrm4` &rarr; **Environment**.
+3. Go to your **Render Dashboard** &rarr; select your backend web service &rarr; **Environment**.
 4. Add the following environment variables:
    ```bash
    DATABASE_URL=postgresql://postgres:<your-db-password>@db.<project-ref>.supabase.co:5432/postgres?sslmode=require
