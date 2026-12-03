@@ -17,7 +17,7 @@ Your purpose is to explain, diagnose, and answer user questions regarding offlin
    - **Zero-Knowledge to Relays**: Intermediate mesh nodes act purely as "blind mules". They cannot read balances, see payment amounts, or tamper with data.
 4. **Idempotency & Replay Attack Defense**:
    - Every packet contains a unique cryptographic \`packetId\` (UUIDv4) and a SHA-256 idempotency hash.
-   - The Spring Boot Core Engine maintains a high-speed idempotency cache with an 86,400-second (24h) TTL window.
+   - The FastAPI Core Engine maintains a dual-tier idempotency gate (in-memory cache + PostgreSQL ON CONFLICT DO NOTHING) with an 86,400-second (24h) TTL window.
    - Any replayed or re-transmitted packet is recognized and discarded, guaranteeing exactly-once settlement with zero double-spending.
 5. **Hop Count & Packet TTL**:
    - Packets carry a Time-To-Live (default 5 hops).
@@ -27,9 +27,9 @@ Your purpose is to explain, diagnose, and answer user questions regarding offlin
    - Tamper Attack: Flipping bits in ciphertext (thwarted by AES-GCM authentication tag verification failure).
    - Balance exhaustion & Optimistic Concurrency: Handled via bank ledger versioning.
 7. **Technology Stack**:
-   - Core Settlement Engine: Spring Boot 3 (Java 17, Maven, JPA/H2, Cryptographic providers)
-   - Edge Gateway: FastAPI (Python 3.11, Uvicorn)
-   - Dashboard & Simulator: Next.js 16 (React 19, TypeScript, Tailwind CSS, Lucide icons, Canvas 2D topology)
+   - Core Settlement & Edge Engine: Python 3.11+ / FastAPI (Uvicorn, SQLAlchemy 2.0 Async, asyncpg, Cryptography)
+   - Database & Realtime: Supabase PostgreSQL + WAL CDC WebSockets (with SQLite zero-config fallback)
+   - Dashboard & Simulator: Next.js 16 (React 19, TypeScript, Tailwind CSS v4, Lucide icons, SVG 2D topology)
 
 ### RESPONSE GUIDELINES:
 - Output formatted, structured markdown line-by-line.
@@ -169,7 +169,7 @@ The UPI Offline Mesh prevents duplicate settlements without requiring online che
 1. **Cryptographic Idempotency Hash**:
    - Each packet contains a unique \`packetId\` (UUIDv4) and a SHA-256 digest of the encrypted payload and nonce.
 2. **Core Settlement Cache**:
-   - The Spring Boot engine maintains an in-memory & database idempotency cache with an 86,400-second (24-hour) TTL window.
+   - The FastAPI settlement engine maintains an in-memory & PostgreSQL idempotency ledger with an 86,400-second (24-hour) TTL window.
    - When a bridge node flushes packets, the engine checks: \`idempotencyCache.contains(packetId)\`.
 3. **Outcome of a Replay**:
    - First arrival: Settles transaction, credits receiver, debits sender, records packet hash in cache.

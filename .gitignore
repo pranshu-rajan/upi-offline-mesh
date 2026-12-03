@@ -24,12 +24,16 @@ __pycache__/
 venv/
 env/
 .pytest_cache/
+.ruff_cache/
 
 # Environment variables & secrets
 .env
 .env.local
 .env.*.local
 .server_keystore.properties
+.demo_device_keystore.json
+*.db
+*.sqlite*
 
 # Logs
 *.log

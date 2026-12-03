@@ -5,20 +5,13 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   WifiOff,
   Battery,
-  ShieldCheck,
-  Send,
   QrCode,
-  Sparkles,
-  ArrowRightLeft,
-  Key,
-  CheckCircle2,
   Lock,
 } from "lucide-react";
 import { sounds } from "./SoundEffects";
 
 interface MobileDeviceMockupProps {
   senderVpa: string;
-  setSenderVpa: (v: string) => void;
   receiverVpa: string;
   setReceiverVpa: (v: string) => void;
   amount: number;
@@ -27,13 +20,11 @@ interface MobileDeviceMockupProps {
   setPin: (v: string) => void;
   onInject: () => void;
   isInjecting: boolean;
-  lastCiphertextPreview?: string | null;
   theme?: "light" | "dark";
 }
 
 export default function MobileDeviceMockup({
   senderVpa,
-  setSenderVpa,
   receiverVpa,
   setReceiverVpa,
   amount,

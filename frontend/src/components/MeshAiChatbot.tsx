@@ -593,7 +593,7 @@ function FormattedMessageContent({
               );
             }
 
-            const blockId = `code-${Math.random().toString(36).substring(2, 8)}`;
+            const blockId = `code-${codeString.length}-${codeString.slice(0, 12)}`;
             return (
               <div className="my-2.5 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 font-mono text-[11px] shadow-sm">
                 <div className="flex items-center justify-between px-3 py-1.5 bg-slate-950 border-b border-slate-800 text-slate-400 text-[10px]">

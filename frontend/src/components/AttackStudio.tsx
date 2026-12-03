@@ -6,15 +6,11 @@ import {
   Zap,
   Repeat,
   Bug,
-  XCircle,
   AlertOctagon,
-  RefreshCw,
   ShieldCheck,
   Flame,
   Key,
   Split,
-  FileCode,
-  ShieldAlert,
 } from "lucide-react";
 import { sounds } from "./SoundEffects";
 
@@ -22,10 +18,9 @@ interface AttackStudioProps {
   apiUrl: string;
   onLog: (msg: string, type?: "info" | "success" | "warning" | "error" | "attack") => void;
   onRefresh: () => void;
-  theme?: "light" | "dark";
 }
 
-export default function AttackStudio({ apiUrl, onLog, onRefresh, theme = "light" }: AttackStudioProps) {
+export default function AttackStudio({ apiUrl, onLog, onRefresh }: AttackStudioProps) {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [lastAttackResult, setLastAttackResult] = useState<{
     title: string;
@@ -37,8 +32,6 @@ export default function AttackStudio({ apiUrl, onLog, onRefresh, theme = "light"
     status: "idle",
     details: "Choose an adversarial attack vector below to stress-test cryptographic, hardware non-repudiation, and sequence counter guarantees.",
   });
-
-  const isDark = theme === "dark";
 
   // 1. Man-In-The-Middle Bit-Flip Tamper Attack
   const handleBitFlipAttack = async () => {
@@ -61,12 +54,18 @@ export default function AttackStudio({ apiUrl, onLog, onRefresh, theme = "light"
       });
 
       if (!sendRes.ok) throw new Error("Could not initialize packet for tamper test");
+      const sendData = await sendRes.json();
+      const realCiphertext: string = sendData.ciphertext || "";
+      const mid = Math.floor(realCiphertext.length / 2);
+      const flippedChar = realCiphertext.charAt(mid) === "A" ? "B" : "A";
+      const tamperedCiphertext =
+        realCiphertext.slice(0, mid) + flippedChar + realCiphertext.slice(mid + 1);
 
       const forgedPacket = {
-        packetId: `tampered-pkt-${Math.random().toString(36).substring(2, 7)}`,
+        packetId: sendData.packetId || `tampered-pkt-${Math.random().toString(36).substring(2, 7)}`,
         ttl: 4,
         createdAt: Date.now(),
-        ciphertext: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA" + "TAMPERED_BIT_X" + "999999999999999",
+        ciphertext: tamperedCiphertext,
       };
 
       const ingestRes = await fetch(`${apiUrl}/bridge/ingest`, {
@@ -181,13 +180,11 @@ export default function AttackStudio({ apiUrl, onLog, onRefresh, theme = "light"
       });
 
       if (!sendRes.ok) throw new Error("Could not initialize packet for storm test");
+      const sendData = await sendRes.json();
+      const realPacketId: string = sendData.packetId || "storm-pkt";
+      const realCiphertext: string = sendData.ciphertext;
 
-      const stateRes = await fetch(`${apiUrl}/mesh/state`);
-      const stateData = await stateRes.json();
-      const aliceDevice = stateData.devices?.find((d: { deviceId: string }) => d.deviceId === "phone-alice");
-      const lastPktId = aliceDevice?.packetIds?.[aliceDevice.packetIds.length - 1];
-
-      // Ingest the same packet 5 times in parallel
+      // Ingest the exact same encrypted packet 5 times in parallel
       const uploadPromises = Array.from({ length: 5 }, (_, i) =>
         fetch(`${apiUrl}/bridge/ingest`, {
           method: "POST",
@@ -197,10 +194,10 @@ export default function AttackStudio({ apiUrl, onLog, onRefresh, theme = "light"
             "X-Hop-Count": "3",
           },
           body: JSON.stringify({
-            packetId: lastPktId || "storm-pkt",
+            packetId: realPacketId,
             ttl: 3,
             createdAt: Date.now(),
-            ciphertext: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA" + "SAME_HASH_PAYLOAD" + lastPktId,
+            ciphertext: realCiphertext,
           }),
         }).then((r) => r.json())
       );

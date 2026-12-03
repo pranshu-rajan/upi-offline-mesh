@@ -4,12 +4,12 @@
 [![Vercel Live Demo](https://img.shields.io/badge/Vercel-Live%20Dashboard-000000?logo=vercel&logoColor=white)](https://upi-offline-rho.vercel.app)
 [![Render Backend API](https://img.shields.io/badge/Render-Live%20Backend-46E3B7?logo=render&logoColor=white)](https://upi-offline-mesh-rrm4.onrender.com/api/server-key)
 [![Supabase Database](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Realtime-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
-![Java 17](https://img.shields.io/badge/Java-17-orange.svg)
-![Spring Boot 3.3](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen.svg)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg)
+![SQLAlchemy Async](https://img.shields.io/badge/SQLAlchemy-2.0%20Async-red.svg)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16%20App%20Router-black.svg)
 ![TypeScript 5](https://img.shields.io/badge/TypeScript-5.x-blue.svg)
 ![Tailwind CSS v4](https://img.shields.io/badge/Tailwind%20CSS-v4-38bdf8.svg)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 > **Decentralized offline UPI payments routed through an opportunistic Bluetooth Low Energy (BLE) store-and-forward mesh network, featuring hardware-grade ECDSA non-repudiation, zero-knowledge hybrid cryptography, monotonic double-spending defense, and dual-tier atomic settlement.**
@@ -19,7 +19,7 @@
 ### 🌐 Live Production Deployments
 * **Interactive Web Dashboard (Vercel)**: [https://upi-offline-rho.vercel.app](https://upi-offline-rho.vercel.app)
 * **Settlement Engine REST Core (Render)**: [https://upi-offline-mesh-rrm4.onrender.com](https://upi-offline-mesh-rrm4.onrender.com/api/server-key)
-* **Realtime Database**: [Supabase PostgreSQL & Realtime WebSockets](./supabase/README.md) (with automated zero-config H2 fallback for local development)
+* **Realtime Database**: [Supabase PostgreSQL & Realtime WebSockets](./supabase/README.md) (with automated zero-config SQLite fallback for local development)
 
 ---
 
@@ -102,20 +102,18 @@ flowchart TD
 
     BridgeNode -->|"🚶 Walks outside & acquires 4G/5G"| InternetCloud(("🌐 4G Cellular / Internet"))
 
-    subgraph EdgeLayer["⚡ Zone 3: Edge Gateway (FastAPI Microservice — Port 8000)"]
-        FastAPIGateway["FastAPI Edge Ingestion Gateway\n• Simulates BLE Gateway Scanners / Turnstiles\n• Concurrent Duplicate Storm Simulator"]
-    end
-
-    subgraph CoreBackend["🏦 Core Settlement Engine (Spring Boot 3.3 — Port 8080)"]
+    subgraph CoreBackend["🏦 Unified Core & Edge Engine (Python / FastAPI — Port 8000)"]
+        EdgeIngest["/api/edge/ingest & /api/edge/duplicate-storm-sim"]
         Ingest["/api/bridge/ingest"]
         HashStep["[1] SHA-256(ciphertext)"]
-        DualIdempotency["[2] Dual-Tier Idempotency Gate\n• Fast Atomic In-Memory putIfAbsent\n• Durable DB IdempotencyRecord"]
+        DualIdempotency["[2] Dual-Tier Idempotency Gate\n• Fast In-Memory Cache\n• Atomic PostgreSQL ON CONFLICT DO NOTHING"]
         Decrypt["[3] Hybrid Crypto Decryption\nRSA-OAEP Unwrap + AES-GCM Auth Tag Verify"]
         Freshness["[4] Anti-Replay Freshness Check (signedAt < 24h)"]
-        SigVerify["[5] ECDSA Device Signature Check\nVerifies Sender Hardware Non-Repudiation"]
+        SigVerify["[5] Mandatory ECDSA Device Signature Check\nVerifies Sender Hardware Non-Repudiation"]
         SeqCheck["[6] Monotonic Counter / Double-Spend Gate\nseqNo > account.lastSequenceNumber"]
-        Settlement["[7] Settlement Transaction (@Transactional)\nOptimistic Locking (@Version) on Account Balance"]
+        Settlement["[7] Atomic Settlement Transaction\nRow-level FOR UPDATE Lock on Account Balance"]
 
+        EdgeIngest --> Ingest
         Ingest --> HashStep
         HashStep --> DualIdempotency
         DualIdempotency -->|"First Claimer"| Decrypt
@@ -123,7 +121,7 @@ flowchart TD
         Decrypt -->|"Tampered"| TamperDrop["Reject with INVALID"]
         Decrypt -->|"Valid"| Freshness
         Freshness --> SigVerify
-        SigVerify -->|"Forged"| SigDrop["Reject with INVALID_DEVICE_SIGNATURE"]
+        SigVerify -->|"Forged / Missing"| SigDrop["Reject with INVALID_DEVICE_SIGNATURE"]
         SigVerify -->|"Valid"| SeqCheck
         SeqCheck -->|"Sequence Fork"| ForkDrop["Reject with SEQUENCE_REPLAY_FORK"]
         SeqCheck -->|"Next Monotonic"| Settlement
@@ -133,7 +131,7 @@ flowchart TD
         SupabaseDB[("PostgreSQL Database\n• accounts (balances, version, pubkey, seq)\n• transactions (immutable ledger)\n• idempotency_records")]
         SupabaseRealtime["Supabase Realtime Engine\n(WAL CDC WebSockets)"]
         
-        Settlement -->|"HikariCP / JPA Hibernate"| SupabaseDB
+        Settlement -->|"SQLAlchemy Async / asyncpg"| SupabaseDB
         SupabaseDB -->|"CDC Push"| SupabaseRealtime
     end
 
@@ -147,8 +145,7 @@ flowchart TD
     end
 
     InternetCloud --> Ingest
-    InternetCloud -.-> FastAPIGateway
-    FastAPIGateway --> Ingest
+    InternetCloud -.-> EdgeIngest
     FrontendApp <-->|"REST API"| CoreBackend
     SupabaseRealtime -->|"Sub-second Push"| FrontendApp
 ```
@@ -195,47 +192,63 @@ Every offline transaction travels through a multi-layer cryptographic envelope b
 
 ```
 UPI_Without_Internet/
-├── src/main/java/com/demo/upimesh/
-│   ├── config/AppConfig.java                  # Thread pools, CORS, and scheduled executors
-│   ├── controller/ApiController.java          # REST endpoints for key exchange, simulator, and ingestion
-│   ├── crypto/
-│   │   ├── DeviceCryptoService.java           # Hardware ECDSA P-256 signature generator & validator
-│   │   ├── HybridCryptoService.java           # RSA-2048 OAEP + AES-256-GCM encryption & SHA-256 hashing
-│   │   └── ServerKeyHolder.java               # Persistent server keypair management across restarts
-│   ├── model/
-│   │   ├── Account.java                       # Bank account entity with @Version optimistic lock & seq counter
-│   │   ├── IdempotencyRecord.java             # Durable audit ledger for deduplicating packet hashes
-│   │   ├── MeshPacket.java                    # Wire packet envelope with TTL and ciphertext
-│   │   ├── PaymentInstruction.java            # Decrypted payment payload with digital signature
-│   │   └── Transaction.java                   # Immutable financial ledger entry
-│   └── service/
-│       ├── BridgeIngestionService.java        # Core pipeline: Hash -> Idempotency -> Decrypt -> Verify -> Settle
-│       ├── DemoService.java                   # Seeds demo accounts with ECDSA keys & builds test packets
-│       ├── IdempotencyService.java            # Dual-tier atomic cache (ConcurrentHashMap + DB persistence)
-│       ├── MeshSimulatorService.java          # Spatial BLE gossip mesh with path loss & dynamic topology
-│       ├── SettlementService.java             # ACID transactional ledger updates with anti-fork check
-│       └── VirtualDevice.java                 # Simulated mobile device with (x,y) coordinates & battery
+├── backend/
+│   ├── app/
+│   │   ├── main.py                        # FastAPI entrypoint, CORS, timing middleware & lifespan
+│   │   ├── config.py                      # Pydantic settings (DATABASE_URL, CORS, TTLs, keys)
+│   │   ├── api/
+│   │   │   ├── deps.py                    # FastAPI Depends() service providers
+│   │   │   ├── core_routes.py             # Core REST endpoints (/api/*)
+│   │   │   └── edge_routes.py             # Health, readiness & edge storm endpoints (/api/edge/*)
+│   │   ├── crypto/
+│   │   │   ├── device.py                  # ECDSA P-256 hardware signature sign & verify
+│   │   │   ├── hybrid.py                  # RSA-2048 OAEP + AES-256-GCM & SHA-256 hashing
+│   │   │   └── server_keys.py             # Persistent RSA-2048 server keypair management
+│   │   ├── db/
+│   │   │   ├── models.py                  # SQLAlchemy ORM: Account, Transaction, IdempotencyRecord
+│   │   │   └── session.py                 # AsyncEngine (PostgreSQL asyncpg + WAL SQLite fallback)
+│   │   ├── schemas/mesh.py                # Pydantic v2 camelCase wire DTOs
+│   │   └── services/
+│   │       ├── ingestion.py               # Pipeline: Hash -> Idempotency -> Decrypt -> ECDSA -> Settle
+│   │       ├── demo.py                    # Seeds demo accounts & builds signed test packets
+│   │       ├── idempotency.py             # Atomic DB ON CONFLICT + bounded memory cache
+│   │       ├── mesh_simulator.py          # Spatial BLE gossip mesh & VirtualDevice nodes
+│   │       └── settlement.py              # Async ACID ledger updates with anti-fork check
+│   ├── tests/
+│   │   └── test_settlement_and_crypto.py  # Pytest concurrency, crypto & API integration tests
+│   ├── Dockerfile                         # Python 3.11-slim production container
+│   ├── pyproject.toml                     # Ruff & Pytest configuration
+│   ├── requirements.txt                   # Production runtime dependencies
+│   └── requirements-dev.txt               # Dev/CI dependencies (Pytest, Ruff)
 │
 ├── frontend/src/
 │   ├── app/
-│   │   ├── globals.css                        # Glassmorphism 3.0, specular highlights & cyber radar styles
-│   │   ├── layout.tsx                         # Self-contained layout with offline font resilience
-│   │   └── page.tsx                           # Master dashboard orchestrator (< 350 lines, modular)
+│   │   ├── api/chat/route.ts              # Groq AI streaming endpoint
+│   │   ├── globals.css                    # Glassmorphism 3.0, specular highlights & cyber radar styles
+│   │   ├── layout.tsx                     # Self-contained layout with offline font resilience
+│   │   └── page.tsx                       # Clean modular dashboard orchestrator
+│   ├── hooks/
+│   │   └── useMeshDashboard.ts            # State, polling, Supabase Realtime & protocol actions
 │   ├── components/
-│   │   ├── AttackStudio.tsx                   # Adversarial Security Attack Studio 2.0 (MITM, Fork, Replay)
-│   │   ├── MeshAiChatbot.tsx                  # Groq AI Technical Assistant with Markdown tables
-│   │   ├── MeshTopologyCanvas.tsx             # Spatial 2D drag-and-drop physics canvas with pulse conduits
-│   │   ├── MobileDeviceMockup.tsx             # Photorealistic client smartphone with keypad & QR modal
-│   │   ├── PacketByteDissector.tsx            # Wireshark-grade cryptographic wire inspector & bit-flipper
-│   │   └── SoundEffects.ts                    # Native Web Audio synthesizer for tactile haptic feedback
-│   ├── lib/supabaseClient.ts                  # Supabase client with auto-sanitizing URLs & Realtime
-│   └── types/mesh.ts                          # Strict TypeScript domain interfaces
+│   │   ├── AttackStudio.tsx               # Adversarial Security Attack Studio 2.0 (MITM, Fork, Replay)
+│   │   ├── CryptoSpecsModal.tsx           # Cryptographic specifications dialog
+│   │   ├── DashboardHeader.tsx            # Navigation bar, theme/sound toggles & status pill
+│   │   ├── EventStreamConsole.tsx         # Real-time terminal event log
+│   │   ├── LedgerOverview.tsx             # Account balances & settled transaction ledger
+│   │   ├── MeshAiChatbot.tsx              # Groq AI Technical Assistant with Markdown tables
+│   │   ├── MeshTopologyCanvas.tsx         # Spatial 2D drag-and-drop physics canvas with pulse conduits
+│   │   ├── MobileDeviceMockup.tsx         # Photorealistic client smartphone with keypad & QR modal
+│   │   ├── PacketByteDissector.tsx        # Wireshark-grade cryptographic wire inspector & bit-flipper
+│   │   ├── ProtocolControls.tsx           # BLE gossip, parallel bridge flush & reset controls
+│   │   ├── SoundEffects.ts                # Native Web Audio synthesizer for tactile haptic feedback
+│   │   └── TelemetryHud.tsx               # 4-card live banking telemetry Bento HUD
+│   ├── lib/supabaseClient.ts              # Supabase client with auto-sanitizing URLs & Realtime
+│   └── types/mesh.ts                      # Strict TypeScript domain interfaces
 │
-├── gateway/main.py                            # FastAPI edge bridge microservice (Port 8000)
-├── supabase/schema.sql                        # Production PostgreSQL schema, indexes, and Realtime rules
-├── docker-compose.yml                         # 1-click full-stack container orchestration
-├── Dockerfile.backend                         # Multi-stage Eclipse Temurin 17 container
-└── pom.xml                                    # Maven dependencies (Spring Boot 3.3.5, Hibernate, PostgreSQL)
+├── supabase/schema.sql                    # Production PostgreSQL schema, indexes, and Realtime rules
+├── CONTRIBUTING.md                        # Developer workflow & PR quality gates
+├── SECURITY.md                            # Security disclosure policy & cryptographic guarantees
+└── docker-compose.yml                     # 1-click full-stack container orchestration
 ```
 
 ---
@@ -268,30 +281,26 @@ The web dashboard features an interactive **Security Attack Studio 2.0** allowin
 
 ### Option A: 1-Click Full-Stack Docker Compose (Recommended)
 
-Run the entire ecosystem (Spring Boot core, Next.js frontend, and FastAPI gateway) with one command:
+Run the entire ecosystem (FastAPI core & edge backend + Next.js frontend) with one command:
 
 ```bash
 docker compose up --build
 ```
 
 * **Interactive Web Dashboard**: [http://localhost:3000](http://localhost:3000)
-* **Spring Boot Core API**: [http://localhost:8080](http://localhost:8080)
-* **FastAPI Edge Gateway (Swagger UI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
-* **Embedded H2 Database Console**: [http://localhost:8080/h2-console](http://localhost:8080/h2-console) (`jdbc:h2:mem:upimesh`, User: `sa`, no password)
+* **FastAPI Core & Edge API (Swagger UI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ---
 
 ### Option B: Run Locally Without Docker
 
-#### 1. Start the Core Settlement Backend (Java 17+)
+#### 1. Start the Unified Core & Edge Backend (Python 3.11+)
 ```bash
-# Windows
-.\mvnw.cmd spring-boot:run
-
-# Linux / macOS
-./mvnw spring-boot:run
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
-Settlement engine starts on `http://localhost:8080`.
+Settlement & edge API starts on `http://localhost:8000`.
 
 #### 2. Start the Modern Next.js Frontend (Node 18+)
 ```bash
@@ -301,14 +310,6 @@ npm run dev
 ```
 Dashboard starts on `http://localhost:3000`.
 
-#### 3. Start the FastAPI Edge Bridge (Optional, Python 3.10+)
-```bash
-cd gateway
-pip install -r requirements.txt
-python main.py
-```
-Edge collector runs on `http://localhost:8000`.
-
 ---
 
 ## 🧪 Automated Verification & Concurrency Tests
@@ -316,19 +317,18 @@ Edge collector runs on `http://localhost:8000`.
 Run the comprehensive concurrency and cryptographic verification test suite:
 
 ```bash
-# Windows
-.\mvnw.cmd test
-
-# Linux / macOS
-./mvnw test
+cd backend
+pytest -v
 ```
 
 ### Automated Assertions Tested:
-1. **`singlePacketDeliveredByThreeBridgesSettlesExactlyOnce`**: 3 concurrent threads simulate 3 bridge phones delivering the identical packet simultaneously. Asserts exactly 1 `SETTLED`, exactly 2 `DUPLICATE_DROPPED`, and balance debited exactly once.
-2. **`tamperedCiphertextIsRejected`**: Flips a single bit in the AES-GCM ciphertext and asserts that `BridgeIngestionService` rejects it with `INVALID`.
-3. **`offlineDoubleSpendSequenceForkIsRejected`**: Signs two conflicting payments with the identical monotonic sequence number. Asserts the second attempt is rejected by the ledger.
-4. **`forgedDeviceSignatureIsRejected`**: Injects an invalid ECDSA P-256 signature and asserts that the engine rejects the transaction.
-5. **`encryptDecryptRoundTrip`**: Validates the full RSA-2048 OAEP + AES-256-GCM hybrid encryption roundtrip.
+1. **`test_single_packet_delivered_by_three_bridges_settles_exactly_once`**: 3 concurrent async bridge uploads deliver the identical packet simultaneously. Asserts exactly 1 `SETTLED`, exactly 2 `DUPLICATE_DROPPED`, and balance debited exactly once.
+2. **`test_tampered_ciphertext_is_rejected`**: Flips a single character in the AES-GCM ciphertext and asserts rejection as `INVALID` (`decryption_failed`).
+3. **`test_offline_double_spend_sequence_fork_is_rejected`**: Signs two conflicting payments with the identical monotonic sequence number. Asserts the second attempt is rejected by the ledger.
+4. **`test_forged_device_signature_is_rejected`**: Injects an invalid ECDSA P-256 signature and asserts rejection as `invalid_device_signature`.
+5. **`test_missing_device_signature_is_rejected`**: Verifies that unsigned instructions are rejected as `invalid_device_signature`.
+6. **`test_encrypt_decrypt_round_trip`**: Validates the full RSA-2048 OAEP + AES-256-GCM hybrid encryption roundtrip.
+7. **`test_end_to_end_api_and_edge_storm`**: Exercises the full HTTP flow including `/api/demo/send`, `/api/mesh/gossip`, `/api/mesh/flush`, and `/api/edge/duplicate-storm-sim`.
 
 ---
 
@@ -346,15 +346,12 @@ Run the comprehensive concurrency and cryptographic verification test suite:
 
 ### 2. Deploying Backend to Render
 1. In [Render](https://render.com), create a new **Web Service** connected to your repository.
-2. Set Runtime to **Docker** and point to `Dockerfile.backend`.
+2. Set **Root Directory** to `backend` and Runtime to **Docker** (using `backend/Dockerfile`), or native Python with start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 3. Configure Environment Variables in Render:
-   * `SERVER_PORT`: `8080`
-   * `SPRING_DATASOURCE_URL`: `jdbc:postgresql://db.<your-project-ref>.supabase.co:5432/postgres?sslmode=require`
-   * `SPRING_DATASOURCE_USERNAME`: `postgres`
-   * `SPRING_DATASOURCE_PASSWORD`: `<your-supabase-password>`
-   * `SPRING_JPA_HIBERNATE_DDL_AUTO`: `update`
-4. Expose port `8080`.
-*(Note: If no database credentials are supplied, the backend seamlessly falls back to H2 in-memory mode.)*
+   * `PORT`: `8000`
+   * `DATABASE_URL`: `postgresql://postgres:<your-supabase-password>@db.<your-project-ref>.supabase.co:5432/postgres?sslmode=require`
+4. Expose port `8000`.
+*(Note: If no database credentials are supplied, the backend seamlessly falls back to local SQLite mode.)*
 
 ---
 

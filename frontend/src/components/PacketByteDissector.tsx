@@ -2,15 +2,9 @@
 
 import React, { useState } from "react";
 import {
-  Lock,
-  Key,
-  ShieldAlert,
-  ShieldCheck,
   Binary,
-  Layers,
   ChevronDown,
   ChevronRight,
-  Sparkles,
   Copy,
   Check,
   AlertTriangle,
@@ -19,16 +13,13 @@ import { sounds } from "./SoundEffects";
 
 interface PacketByteDissectorProps {
   ciphertextPreview: string | null;
-  theme?: "light" | "dark";
   onTamperSimulate?: () => void;
 }
 
 export default function PacketByteDissector({
   ciphertextPreview,
-  theme = "light",
   onTamperSimulate,
 }: PacketByteDissectorProps) {
-  const isDark = theme === "dark";
   const [copied, setCopied] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>("rsa");
   const [tamperedByteIndex, setTamperedByteIndex] = useState<number | null>(null);

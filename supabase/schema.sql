@@ -75,7 +75,7 @@ ALTER TABLE public.idempotency_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mesh_audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- 8. RLS Policies: Allow read-only access for anonymous and authenticated clients
--- (Write permissions are executed by the Spring Boot backend via direct connection or service role)
+-- (Write permissions are executed by the FastAPI backend via direct connection or service role)
 DROP POLICY IF EXISTS "Allow public read accounts" ON public.accounts;
 CREATE POLICY "Allow public read accounts" ON public.accounts
     FOR SELECT USING (true);

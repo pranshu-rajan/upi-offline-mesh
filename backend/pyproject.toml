@@ -1,0 +1,20 @@
+[project]
+name = "upi-offline-mesh-backend"
+version = "2.0.0"
+description = "Decentralized offline UPI settlement core and edge gateway in Python/FastAPI"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

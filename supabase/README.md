@@ -1,6 +1,6 @@
 # 🗄️ Supabase Setup & Full-Stack Integration Guide
 
-This guide details how to configure **Supabase** (PostgreSQL + Realtime WebSockets) with the **Spring Boot Core Settlement Engine** (deployed on Render) and the **Next.js Web Dashboard** (deployed on Vercel).
+This guide details how to configure **Supabase** (PostgreSQL + Realtime WebSockets) with the **Python FastAPI Core Settlement Engine** (deployed on Render) and the **Next.js Web Dashboard** (deployed on Vercel).
 
 ---
 
@@ -25,7 +25,7 @@ This guide details how to configure **Supabase** (PostgreSQL + Realtime WebSocke
 
 ---
 
-## 3. Configure Spring Boot Backend (Render)
+## 3. Configure FastAPI Backend (Render)
 
 1. In Supabase, go to **Project Settings** &rarr; **Database** &rarr; **Connection String** &rarr; **URI**.
 2. Note the connection details:
@@ -37,13 +37,9 @@ This guide details how to configure **Supabase** (PostgreSQL + Realtime WebSocke
 3. Go to your **Render Dashboard** &rarr; select your backend web service `upi-offline-mesh-rrm4` &rarr; **Environment**.
 4. Add the following environment variables:
    ```bash
-   # Option A: Full JDBC URL (Recommended)
-   SPRING_DATASOURCE_URL=jdbc:postgresql://db.<project-ref>.supabase.co:5432/postgres?sslmode=require
-   SPRING_DATASOURCE_USERNAME=postgres
-   SPRING_DATASOURCE_PASSWORD=<your-db-password>
-   SPRING_JPA_HIBERNATE_DDL_AUTO=update
+   DATABASE_URL=postgresql://postgres:<your-db-password>@db.<project-ref>.supabase.co:5432/postgres?sslmode=require
    ```
-5. Click **Save Changes**. Render will redeploy the service. The Spring Boot backend will now persist all settled transactions and balances directly to Supabase!
+5. Click **Save Changes**. Render will redeploy the service. The Python FastAPI backend will now persist all settled transactions and balances directly to Supabase!
 
 ---
 
@@ -68,14 +64,12 @@ This guide details how to configure **Supabase** (PostgreSQL + Realtime WebSocke
 To test with Supabase locally:
 1. In `frontend/.env.local`:
    ```bash
-   NEXT_PUBLIC_API_URL=http://localhost:8080/api
+   NEXT_PUBLIC_API_URL=http://localhost:8000/api
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
 2. In root `.env`:
    ```bash
-   SPRING_DATASOURCE_URL=jdbc:postgresql://db.<project-ref>.supabase.co:5432/postgres?sslmode=require
-   SPRING_DATASOURCE_USERNAME=postgres
-   SPRING_DATASOURCE_PASSWORD=your_password
+   DATABASE_URL=postgresql://postgres:your_password@db.<project-ref>.supabase.co:5432/postgres?sslmode=require
    ```
-3. If no database variables are provided, the backend seamlessly falls back to the H2 in-memory database (`jdbc:h2:mem:upimesh`).
+3. If no database variables are provided, the backend seamlessly falls back to local SQLite (`upimesh_local.db`).

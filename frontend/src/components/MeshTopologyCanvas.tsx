@@ -1,17 +1,14 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import {
-  Wifi,
   Smartphone,
   Radio,
   Battery,
   Layers,
-  ArrowRight,
   Signal,
   Move,
   UploadCloud,
-  CheckCircle2,
 } from "lucide-react";
 import { sounds } from "./SoundEffects";
 import { Device } from "@/types/mesh";
