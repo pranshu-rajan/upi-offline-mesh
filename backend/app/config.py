@@ -2,9 +2,10 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _APP_PARENT = Path(__file__).resolve().parents[1]
 ROOT_DIR = _APP_PARENT.parent if _APP_PARENT.name == "backend" else _APP_PARENT
@@ -24,7 +25,7 @@ class Settings(BaseSettings):
     server_port: int | None = Field(default=None, alias="SERVER_PORT")
 
     # CORS origins (comma-separated string or JSON list)
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
             "http://127.0.0.1:3000",
