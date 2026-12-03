@@ -211,6 +211,7 @@ async def mesh_flush(
     results = await asyncio.gather(
         *(process_upload(node_id, pkt) for node_id, pkt in uploads)
     )
+    mesh.clear_bridge_buffers()
 
     return {
         "uploadsAttempted": len(uploads),

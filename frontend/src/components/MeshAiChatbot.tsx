@@ -117,12 +117,15 @@ Try one of the quick prompts below or ask any question!`,
     scrollToBottom();
   }, [messages, scrollToBottom]);
 
-  // Focus input when opened
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 150);
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    setTimeout(() => inputRef.current?.focus(), 150);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onToggle();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onToggle]);
 
   // Copy code block helper
   const handleCopyCode = async (code: string, id: string) => {
@@ -261,13 +264,10 @@ Try one of the quick prompts below or ask any question!`,
           aria-label="Open AI Assistant"
         >
           <div className="relative">
-            <Bot className="w-5 h-5 text-white animate-bounce" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full ring-2 ring-white animate-pulse" />
+            <Bot className="w-5 h-5 text-white" />
+            <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-400 rounded-full ring-2 ring-white" />
           </div>
           <span className="font-bold text-xs tracking-wide">Ask Mesh AI</span>
-          <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-white/20 font-mono text-white font-semibold">
-            Streaming
-          </span>
         </button>
       )}
 

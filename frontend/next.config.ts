@@ -11,6 +11,7 @@ const backendBaseUrl = rawBackendUrl.replace(/\/api\/?$/, "");
 
 const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: {
     root: path.resolve(__dirname),
   },

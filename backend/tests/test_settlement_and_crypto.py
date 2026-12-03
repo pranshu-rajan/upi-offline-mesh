@@ -207,11 +207,13 @@ async def test_end_to_end_api_and_edge_storm(client):
     assert send_res.status_code == 200
     assert send_res.json()["ciphertext"]
 
-    # Gossip twice so it reaches phone-bridge
+    # Gossip across 3 physical BLE hops (alice -> stranger1/2 -> stranger3 -> bridge)
     g1 = await client.post("/api/mesh/gossip")
     assert g1.status_code == 200 and g1.json()["transfers"] > 0
     g2 = await client.post("/api/mesh/gossip")
-    assert g2.status_code == 200
+    assert g2.status_code == 200 and g2.json()["transfers"] > 0
+    g3 = await client.post("/api/mesh/gossip")
+    assert g3.status_code == 200 and g3.json()["transfers"] > 0
 
     flush = await client.post("/api/mesh/flush")
     assert flush.status_code == 200

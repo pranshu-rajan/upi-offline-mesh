@@ -95,14 +95,6 @@ class MeshSimulatorService:
             packet.ttl,
         )
 
-    @staticmethod
-    def _is_direct_relay(src: str, dst: str) -> bool:
-        return (
-            ("stranger" in src and "bridge" in dst)
-            or ("alice" in src and "stranger" in dst)
-            or ("stranger" in src and "stranger" in dst)
-        )
-
     def gossip_once(self) -> tuple[int, dict[str, int]]:
         transfers = 0
         dev_list = list(self.devices.values())
@@ -116,9 +108,7 @@ class MeshSimulatorService:
                     if dst is src or dst.holds(pkt.packet_id):
                         continue
                     dist = src.distance_to(dst)
-                    if dist > MAX_BLE_COMMUNICATION_DISTANCE and not self._is_direct_relay(
-                        src.device_id, dst.device_id
-                    ):
+                    if dist > MAX_BLE_COMMUNICATION_DISTANCE:
                         continue
                     copy = MeshPacket(
                         packet_id=pkt.packet_id,
@@ -157,9 +147,7 @@ class MeshSimulatorService:
                 a = all_devs[i]
                 b = all_devs[j]
                 dist = a.distance_to(b)
-                if dist <= MAX_BLE_COMMUNICATION_DISTANCE or self._is_direct_relay(
-                    a.device_id, b.device_id
-                ):
+                if dist <= MAX_BLE_COMMUNICATION_DISTANCE:
                     active_links.append(
                         {
                             "source": a.device_id,
@@ -183,6 +171,11 @@ class MeshSimulatorService:
             for pkt in dev.held_packets.values():
                 uploads.append((dev.device_id, pkt))
         return uploads
+
+    def clear_bridge_buffers(self) -> None:
+        for dev in self.devices.values():
+            if dev.has_internet:
+                dev.clear()
 
     def reset_mesh(self) -> None:
         for dev in self.devices.values():

@@ -1,73 +1,80 @@
 "use client";
 
 import React from "react";
-import { IndianRupee, Lock, Radio, ShieldCheck } from "lucide-react";
+import { IndianRupee, Link2, Radio, ShieldCheck } from "lucide-react";
 
 interface TelemetryHudProps {
   totalVolume: number;
   totalPacketsInMesh: number;
+  bridgePacketsCount: number;
   idempotencyCacheSize: number;
+  activeLinksCount: number;
 }
 
 export default function TelemetryHud({
   totalVolume,
   totalPacketsInMesh,
+  bridgePacketsCount,
   idempotencyCacheSize,
+  activeLinksCount,
 }: TelemetryHudProps) {
   return (
-    <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 flex items-center space-x-4 shadow-sm bg-white/90 dark:bg-slate-900/80">
-        <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/80 shadow-xs">
+    <section aria-label="Live Network Telemetry" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="workbench-panel rounded-2xl p-4 flex items-center space-x-3.5">
+        <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/70">
           <IndianRupee className="w-5 h-5" />
         </div>
         <div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
-            Total Volume Settled
+          <span className="text-[11px] text-slate-600 dark:text-zinc-400 font-semibold uppercase tracking-wider block">
+            Settled Volume
           </span>
-          <p className="text-xl sm:text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 tracking-tight">
+          <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
             ₹{totalVolume.toFixed(2)}
           </p>
         </div>
       </div>
 
-      <div className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 flex items-center space-x-4 shadow-sm bg-white/90 dark:bg-slate-900/80">
-        <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-cyan-400 border border-indigo-200/80 dark:border-indigo-800/80 shadow-xs">
+      <div className="workbench-panel rounded-2xl p-4 flex items-center space-x-3.5">
+        <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/70">
           <Radio className="w-5 h-5" />
         </div>
         <div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
+          <span className="text-[11px] text-slate-600 dark:text-zinc-400 font-semibold uppercase tracking-wider block">
             Packets In Mesh
           </span>
-          <p className="text-xl sm:text-2xl font-extrabold font-mono text-indigo-600 dark:text-cyan-400 tracking-tight">
+          <p className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
             {totalPacketsInMesh}
+            <span className="text-xs font-medium text-slate-600 dark:text-zinc-400 ml-1.5">
+              ({bridgePacketsCount} at bridge)
+            </span>
           </p>
         </div>
       </div>
 
-      <div className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 flex items-center space-x-4 shadow-sm bg-white/90 dark:bg-slate-900/80">
-        <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-200/80 dark:border-sky-800/80 shadow-xs">
+      <div className="workbench-panel rounded-2xl p-4 flex items-center space-x-3.5">
+        <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/70">
           <ShieldCheck className="w-5 h-5" />
         </div>
         <div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
-            Dual-Tier Idempotency
+          <span className="text-[11px] text-slate-600 dark:text-zinc-400 font-semibold uppercase tracking-wider block">
+            Idempotency Hashes
           </span>
-          <p className="text-xl sm:text-2xl font-extrabold font-mono text-sky-600 dark:text-sky-400 tracking-tight">
-            {idempotencyCacheSize} Hashes
+          <p className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+            {idempotencyCacheSize}
           </p>
         </div>
       </div>
 
-      <div className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 flex items-center space-x-4 shadow-sm bg-white/90 dark:bg-slate-900/80">
-        <div className="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200/80 dark:border-purple-800/80 shadow-xs">
-          <Lock className="w-5 h-5" />
+      <div className="workbench-panel rounded-2xl p-4 flex items-center space-x-3.5">
+        <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700">
+          <Link2 className="w-5 h-5" />
         </div>
         <div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider block">
-            Crypto Integrity
+          <span className="text-[11px] text-slate-600 dark:text-zinc-400 font-semibold uppercase tracking-wider block">
+            Active BLE Links
           </span>
-          <p className="text-xl sm:text-2xl font-extrabold font-mono text-purple-700 dark:text-purple-300 tracking-tight">
-            ECDSA + GCM
+          <p className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+            {activeLinksCount}
           </p>
         </div>
       </div>

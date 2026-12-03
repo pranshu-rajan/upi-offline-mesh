@@ -2,135 +2,96 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* 
- * 2026 Hyper-Refined Glassmorphism 3.0 & Cyber-Spatial Radar Theme
- */
+@theme inline {
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
 
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
-  --card-bg: rgba(255, 255, 255, 0.92);
-  --card-border: rgba(226, 232, 240, 0.85);
-  --panel-bg: rgba(255, 255, 255, 0.88);
-  --panel-border: rgba(226, 232, 240, 0.9);
-  --panel-shadow: 0 1px 2px rgba(0, 0, 0, 0.02), 0 12px 36px -4px rgba(15, 23, 42, 0.07);
-  --accent-primary: #4f46e5;
-  --accent-secondary: #0284c7;
-  --accent-emerald: #059669;
-  --accent-glow: rgba(99, 102, 241, 0.15);
+  --surface: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --border-hairline: #e2e8f0;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -4px rgba(15, 23, 42, 0.06);
 }
 
-.dark, [data-theme="dark"] {
-  --background: #030712;
-  --foreground: #f8fafc;
-  --card-bg: rgba(15, 23, 42, 0.78);
-  --card-border: rgba(255, 255, 255, 0.08);
-  --panel-bg: rgba(15, 23, 42, 0.84);
-  --panel-border: rgba(255, 255, 255, 0.1);
-  --panel-shadow: 0 8px 32px -4px rgba(0, 0, 0, 0.75);
-  --accent-primary: #6366f1;
-  --accent-secondary: #38bdf8;
-  --accent-emerald: #10b981;
-  --accent-glow: rgba(99, 102, 241, 0.28);
+.dark,
+[data-theme="dark"] {
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --surface: #111318;
+  --surface-subtle: #181b22;
+  --border-hairline: #27272a;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -6px rgba(0, 0, 0, 0.55);
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Ambient Radial Illuminations */
-html:not(.dark) body {
-  background-image: 
-    radial-gradient(at 15% 10%, rgba(99, 102, 241, 0.07) 0px, transparent 40%),
-    radial-gradient(at 85% 15%, rgba(16, 185, 129, 0.06) 0px, transparent 45%),
-    radial-gradient(at 50% 90%, rgba(14, 165, 233, 0.05) 0px, transparent 50%),
-    radial-gradient(#e2e8f0 1.2px, transparent 1.2px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-html.dark body, [data-theme="dark"] body {
-  background-color: #030712;
-  background-image: 
-    radial-gradient(at 15% 10%, rgba(99, 102, 241, 0.14) 0px, transparent 40%),
-    radial-gradient(at 85% 15%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
-    radial-gradient(at 50% 90%, rgba(56, 189, 248, 0.1) 0px, transparent 50%),
-    radial-gradient(rgba(30, 41, 59, 0.65) 1.2px, transparent 1.2px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+/* Tactile Precision Workbench Surfaces */
+.workbench-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
 }
 
-/* Frosted Glassmorphism Surfaces */
-.glass-panel {
-  background: var(--panel-bg);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--panel-border);
-  box-shadow: var(--panel-shadow);
-  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+.workbench-subtle {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
 }
 
-.glass-card {
-  background: var(--card-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--card-border);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 6px 20px -2px rgba(15, 23, 42, 0.04);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.45);
-  box-shadow: 0 8px 28px -2px var(--accent-glow);
-}
-
-.dark .glass-card:hover {
-  border-color: rgba(99, 102, 241, 0.6);
-  box-shadow: 0 10px 32px -4px var(--accent-glow);
-}
-
-/* Dynamic Conduit Waves & Radar Grid */
+/* Focused Spatial Topology Canvas Grid (only inside the BLE canvas) */
 .mesh-canvas-bg {
-  background-color: rgba(255, 255, 255, 0.7);
-  background-image: 
-    radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.04) 0%, transparent 75%),
-    radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
-  background-size: 100% 100%, 22px 22px;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 .dark .mesh-canvas-bg {
-  background-color: rgba(2, 6, 23, 0.85);
-  background-image: 
-    radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.1) 0%, transparent 75%),
-    radial-gradient(rgba(51, 65, 85, 0.6) 1.2px, transparent 1.2px);
-  background-size: 100% 100%, 22px 22px;
+  background-color: #0b0d12;
+  background-image:
+    linear-gradient(to right, rgba(63, 63, 70, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(63, 63, 70, 0.28) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
-/* Specular Shimmer Animations */
+/* Accessible focus outlines */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Packet flight dashed stream during active hop */
 @keyframes wirePulse {
-  0% { stroke-dashoffset: 60; }
-  100% { stroke-dashoffset: 0; }
+  0% {
+    stroke-dashoffset: 48;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
 }
 
 .animate-wire-flow {
   stroke-dasharray: 6 6;
-  animation: wirePulse 1.2s linear infinite;
+  animation: wirePulse 0.75s linear infinite;
 }
 
-@keyframes radarSweep {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.animate-radar-sweep {
-  transform-origin: center;
-  animation: radarSweep 6s linear infinite;
-}
-
-/* Scrollbar polish */
+/* Crisp custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

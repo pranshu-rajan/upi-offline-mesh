@@ -12,8 +12,8 @@ interface LedgerOverviewProps {
 export default function LedgerOverview({ accounts, transactions }: LedgerOverviewProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <section className="lg:col-span-4 glass-panel rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.06)] space-y-4 bg-white/85 dark:bg-slate-900/70">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+      <section className="lg:col-span-4 min-w-0 workbench-panel rounded-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-zinc-800 pb-3">
           <div className="flex items-center space-x-2">
             <div className="p-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
               <IndianRupee className="w-4 h-4" />
@@ -42,7 +42,7 @@ export default function LedgerOverview({ accounts, transactions }: LedgerOvervie
                 </p>
               </div>
               <div className="text-right">
-                <span className="font-mono font-extrabold text-sm text-emerald-600 dark:text-emerald-400">
+                <span className="font-mono font-bold text-sm tabular-nums text-emerald-700 dark:text-emerald-400">
                   ₹{Number(a.balance).toFixed(2)}
                 </span>
               </div>
@@ -51,8 +51,8 @@ export default function LedgerOverview({ accounts, transactions }: LedgerOvervie
         </div>
       </section>
 
-      <section className="lg:col-span-8 glass-panel rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-[0_4px_24px_-4px_rgba(15,23,42,0.06)] space-y-4 bg-white/85 dark:bg-slate-900/70">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+      <section className="lg:col-span-8 min-w-0 workbench-panel rounded-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-zinc-800 pb-3">
           <div className="flex items-center space-x-2">
             <div className="p-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-cyan-400 border border-indigo-200 dark:border-indigo-800">
               <Layers className="w-4 h-4" />
@@ -82,7 +82,7 @@ export default function LedgerOverview({ accounts, transactions }: LedgerOvervie
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400 dark:text-slate-600 italic">
+                  <td colSpan={7} className="py-8 text-center text-slate-600 dark:text-zinc-400 italic">
                     No transactions settled yet. Authorize an offline payment and flush bridge nodes!
                   </td>
                 </tr>
@@ -95,7 +95,7 @@ export default function LedgerOverview({ accounts, transactions }: LedgerOvervie
                     <td className="py-3 px-3.5 font-mono text-slate-800 dark:text-slate-200 font-medium">
                       {tx.senderVpa} <span className="text-slate-400">→</span> {tx.receiverVpa}
                     </td>
-                    <td className="py-3 px-3.5 font-mono font-extrabold text-emerald-600 dark:text-emerald-400">
+                    <td className="py-3 px-3.5 font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
                       ₹{Number(tx.amount).toFixed(2)}
                     </td>
                     <td className="py-3 px-3.5">
@@ -117,7 +117,7 @@ export default function LedgerOverview({ accounts, transactions }: LedgerOvervie
                     <td className="py-3 px-3.5 font-mono text-slate-600 dark:text-slate-400 font-semibold">
                       {tx.hopCount}
                     </td>
-                    <td className="py-3 px-3.5 text-slate-400 font-mono text-[11px]">
+                    <td className="py-3 px-3.5 text-slate-600 dark:text-zinc-400 font-mono text-[11px]">
                       {new Date(tx.settledAt).toLocaleTimeString()}
                     </td>
                   </tr>
