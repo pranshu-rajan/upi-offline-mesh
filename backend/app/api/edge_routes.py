@@ -35,12 +35,15 @@ async def root(db: DatabaseManager = Depends(get_db)) -> dict[str, Any]:
 
 @router.get("/health")
 async def health_check(db: DatabaseManager = Depends(get_db)) -> dict[str, Any]:
-    return {
+    payload: dict[str, Any] = {
         "status": "UP",
         "service": "upi-offline-mesh-python-core",
         "databaseDialect": db.backend_dialect,
         "timestamp": time.time(),
     }
+    if db.fallback_reason:
+        payload["databaseFallbackReason"] = db.fallback_reason
+    return payload
 
 
 @router.get("/ready")

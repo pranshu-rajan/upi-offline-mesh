@@ -2,9 +2,9 @@
 
 import logging
 from collections.abc import AsyncGenerator
-from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qs, unquote, urlparse
 
-from sqlalchemy import text
+from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -23,32 +23,43 @@ def _normalize_postgres_url(
     raw_url: str,
     username: str | None = None,
     password: str | None = None,
-) -> tuple[str, dict]:
-    """Convert postgresql://, postgres://, or jdbc:postgresql:// URLs for asyncpg."""
+) -> tuple[URL, dict]:
+    """Convert postgresql://, postgres://, postgresql+asyncpg://, or jdbc:postgresql:// URLs."""
     cleaned = raw_url.strip()
     if cleaned.startswith("jdbc:"):
         cleaned = cleaned[len("jdbc:") :]
+    if cleaned.startswith("postgresql+asyncpg://"):
+        cleaned = "postgresql://" + cleaned[len("postgresql+asyncpg://") :]
 
     parsed = urlparse(cleaned)
-    scheme = "postgresql+asyncpg"
 
-    user = parsed.username or username or "postgres"
-    pwd = parsed.password if parsed.password is not None else (password or "")
+    user = unquote(parsed.username) if parsed.username else (username or "postgres")
+    pwd = (
+        unquote(parsed.password)
+        if parsed.password is not None
+        else (password or None)
+    )
     host = parsed.hostname or "localhost"
     port = parsed.port or 5432
-    path = parsed.path or "/postgres"
+    database = (parsed.path or "/postgres").lstrip("/") or "postgres"
 
     query_params = parse_qs(parsed.query)
     sslmode = query_params.pop("sslmode", [None])[0]
-    new_query = urlencode(query_params, doseq=True)
+    flat_query = {k: v[0] for k, v in query_params.items() if v}
 
-    auth = f"{user}:{pwd}@" if pwd else f"{user}@"
-    netloc = f"{auth}{host}:{port}"
-    async_url = urlunparse((scheme, netloc, path, "", new_query, ""))
+    async_url = URL.create(
+        drivername="postgresql+asyncpg",
+        username=user,
+        password=pwd,
+        host=host,
+        port=port,
+        database=database,
+        query=flat_query,
+    )
 
     # Supabase transaction pooler (PgBouncer) requires statement_cache_size=0
-    connect_args: dict = {"timeout": 5, "statement_cache_size": 0}
-    if sslmode in ("require", "verify-ca", "verify-full") or "supabase.co" in host:
+    connect_args: dict = {"timeout": 8, "statement_cache_size": 0}
+    if sslmode in ("require", "verify-ca", "verify-full") or "supabase." in host:
         connect_args["ssl"] = "require"
 
     return async_url, connect_args
@@ -62,18 +73,26 @@ class DatabaseManager:
         self.engine: AsyncEngine | None = None
         self.session_factory: async_sessionmaker[AsyncSession] | None = None
         self.backend_dialect: str = "sqlite"
+        self.fallback_reason: str | None = None
 
     async def init(self, force_sqlite_memory: bool = False) -> None:
         if not force_sqlite_memory and self.settings.raw_postgres_url:
             raw = self.settings.raw_postgres_url.strip()
-            if raw.startswith(("postgresql://", "postgres://", "jdbc:postgresql:")):
+            if raw.startswith(
+                ("postgresql://", "postgres://", "postgresql+asyncpg://", "jdbc:postgresql:")
+            ):
                 pg_url, connect_args = _normalize_postgres_url(
                     raw,
                     self.settings.spring_datasource_username,
                     self.settings.spring_datasource_password,
                 )
                 try:
-                    logger.info("Testing connection to PostgreSQL database...")
+                    logger.info(
+                        "Testing connection to PostgreSQL at %s:%s/%s...",
+                        pg_url.host,
+                        pg_url.port,
+                        pg_url.database,
+                    )
                     pg_engine = create_async_engine(
                         pg_url,
                         pool_size=10,
@@ -85,6 +104,7 @@ class DatabaseManager:
                         await conn.execute(text("SELECT 1"))
                     self.engine = pg_engine
                     self.backend_dialect = "postgresql"
+                    self.fallback_reason = None
                     self.session_factory = async_sessionmaker(
                         self.engine, expire_on_commit=False
                     )
@@ -93,11 +113,18 @@ class DatabaseManager:
                     logger.info("Connected to PostgreSQL (Supabase) successfully.")
                     return
                 except Exception as exc:
+                    self.fallback_reason = (
+                        f"postgres_connection_failed: {type(exc).__name__}: {exc}"
+                    )
                     logger.error(
                         "Remote PostgreSQL/Supabase connection failed (%s). "
                         "Falling back to embedded SQLite database.",
                         exc,
                     )
+            else:
+                self.fallback_reason = "unrecognized_postgres_url_scheme"
+        elif not force_sqlite_memory:
+            self.fallback_reason = "no_database_url_configured"
 
         sqlite_url = (
             "sqlite+aiosqlite:///:memory:"

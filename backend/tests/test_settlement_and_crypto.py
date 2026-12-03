@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 from app.db.models import Account
+from app.db.session import _normalize_postgres_url
 from app.schemas.mesh import MeshPacket, PaymentInstruction
 from sqlalchemy import select
 
@@ -268,3 +269,24 @@ async def test_end_to_end_api_and_edge_storm(client):
     txs = await client.get("/api/transactions")
     assert txs.status_code == 200
     assert len(txs.json()) >= 2
+
+
+def test_normalize_postgres_url_supports_supabase_pooler_and_jdbc():
+    url, args = _normalize_postgres_url(
+        "postgresql://postgres.abc:p%40ss@aws-0-ap-south-1.pooler.supabase.com:6543/postgres"
+    )
+    assert url.drivername == "postgresql+asyncpg"
+    assert url.host == "aws-0-ap-south-1.pooler.supabase.com"
+    assert url.port == 6543
+    assert url.password == "p@ss"
+    assert args.get("ssl") == "require"
+    assert args.get("statement_cache_size") == 0
+
+    jdbc_url, jdbc_args = _normalize_postgres_url(
+        "jdbc:postgresql://db.xyz.supabase.co:5432/postgres?sslmode=require",
+        username="postgres",
+        password="secret#1",
+    )
+    assert jdbc_url.drivername == "postgresql+asyncpg"
+    assert jdbc_url.password == "secret#1"
+    assert jdbc_args.get("ssl") == "require"
