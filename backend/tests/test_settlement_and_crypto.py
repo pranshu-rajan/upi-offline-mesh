@@ -181,6 +181,10 @@ async def test_offline_double_spend_sequence_fork_is_rejected(app_instance):
 
 @pytest.mark.asyncio
 async def test_end_to_end_api_and_edge_storm(client):
+    root_res = await client.get("/")
+    assert root_res.status_code == 200
+    assert root_res.json()["status"] == "UP"
+
     health = await client.get("/health")
     assert health.status_code == 200
     assert health.json()["status"] == "UP"

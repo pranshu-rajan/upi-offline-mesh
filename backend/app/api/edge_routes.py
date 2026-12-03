@@ -14,6 +14,25 @@ from app.services import BridgeIngestionService
 router = APIRouter(tags=["Edge Bridge Gateway & Health"])
 
 
+@router.get("/")
+async def root(db: DatabaseManager = Depends(get_db)) -> dict[str, Any]:
+    return {
+        "service": "UPI Offline Mesh — Python FastAPI Core & Edge Engine",
+        "version": "2.0.0",
+        "status": "UP",
+        "databaseDialect": db.backend_dialect,
+        "endpoints": {
+            "docs": "/docs",
+            "health": "/health",
+            "ready": "/ready",
+            "serverKey": "/api/server-key",
+            "accounts": "/api/accounts",
+            "transactions": "/api/transactions",
+            "meshState": "/api/mesh/state",
+        },
+    }
+
+
 @router.get("/health")
 async def health_check(db: DatabaseManager = Depends(get_db)) -> dict[str, Any]:
     return {
